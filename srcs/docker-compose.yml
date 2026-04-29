@@ -1,0 +1,108 @@
+name: ${PROJECT_NAME}
+
+services:
+  nginx:
+    build: ./requirements/nginx
+    image: nginx
+    container_name: nginx
+    restart: unless-stopped
+
+    depends_on:
+      - wordpress
+
+    ports:
+      - "443:443"
+    networks:
+      - ngx_wp_net
+
+    environment:
+      DOMAIN_NAME: ${DOMAIN_NAME}
+
+    volumes:
+      - data_wp:/var/www/html
+
+  wordpress:
+    build: ./requirements/wordpress
+    image: wordpress
+    container_name: wordpress
+    restart: unless-stopped
+
+    depends_on:
+      - mariadb
+
+    networks:
+      - ngx_wp_net
+      - wp_db_net
+
+    environment:
+      DOMAIN_NAME: ${DOMAIN_NAME}
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      DB_USER_FILE: /run/secrets/db_user_file
+      WP_ADMIN_FILE: /run/secrets/wp_admin_file
+      WP_USER_FILE: /run/secrets/wp_user_file
+      WORDPRESS_DB_HOST: mariadb
+
+    secrets:
+      - db_user_file
+      - wp_admin_file
+      - wp_user_file
+
+    volumes:
+      - data_wp:/var/www/html
+
+
+  mariadb:
+    build: ./requirements/mariadb
+    image: mariadb
+    container_name: mariadb
+    restart: unless-stopped
+
+    networks:
+      - wp_db_net
+
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      DB_ROOT_FILE: /run/secrets/db_root_file
+      DB_USER_FILE: /run/secrets/db_user_file
+
+    secrets:
+      - db_root_file
+      - db_user_file
+
+    volumes:
+      - data_db:/var/lib/mysql
+
+
+networks:
+  ngx_wp_net:
+    driver: bridge
+
+  wp_db_net:
+    driver: bridge
+    internal: true
+
+
+secrets:
+  db_root_file:
+    file: ../secrets/db_root_file.env
+  db_user_file:
+    file: ../secrets/db_user_file.env
+  wp_admin_file:
+    file: ../secrets/wp_admin_file.env
+  wp_user_file:
+    file: ../secrets/wp_user_file.env
+
+volumes:
+  data_db:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/${LOGIN}/data/db
+
+  data_wp:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/${LOGIN}/data/wp
