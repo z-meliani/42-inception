@@ -66,8 +66,7 @@ AI was used for the following purposes:
 
 # <ins>Project description<ins>
 
-
-. It simplifies the deployment of applications in self-contained environments that include all necessary dependencies.
+Docker simplifies the deployment of applications in self-contained environments that include all necessary dependencies.
 
 ## Virtual Machines vs Docker
 
